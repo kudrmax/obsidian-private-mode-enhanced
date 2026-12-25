@@ -16,6 +16,7 @@
 
 import {RangeSetBuilder, TransactionSpec} from "@codemirror/state";
 import {Decoration, DecorationSet, EditorView, ViewPlugin, ViewUpdate,} from "@codemirror/view";
+import type {Editor} from "obsidian";
 import {resolveHardMode} from "./cursor-mode";
 
 export const CURSOR_BLUR_CLASS = "private-mode-cursor-blur";
@@ -103,15 +104,15 @@ export const cursorRevealExtension = ViewPlugin.fromClass(
     }
 );
 
-// Редактор Obsidian: поле `cm` с CodeMirror-вью в публичных типах не описано,
+// Поле `cm` с CodeMirror-вью в публичных типах Obsidian не описано,
 // документация Obsidian предлагает брать его именно так.
-interface EditorWithView {
+interface CodeMirrorHolder {
     cm?: { dispatch(...specs: TransactionSpec[]): void };
 }
 
 // ViewPlugin пересобирает декорации только на транзакцию, а смену режима через CSS-класс
 // не видит. Транзакция пустая и идёт напрямую в CodeMirror: `editor.transaction()` из
 // Obsidian всегда прокручивает редактор к каретке.
-export function refreshCursorReveal(editor: object): void {
-    (editor as EditorWithView).cm?.dispatch({});
+export function refreshCursorReveal(editor: Editor): void {
+    (editor as Editor & CodeMirrorHolder).cm?.dispatch({});
 }

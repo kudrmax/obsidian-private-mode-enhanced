@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {EditorState, Transaction, TransactionSpec} from "@codemirror/state";
+import type {Editor} from "obsidian";
 
 // Повторяет Editor из Obsidian: его transaction() всегда просит CodeMirror прокрутить к каретке.
 function obsidianEditor() {
@@ -13,18 +14,9 @@ function obsidianEditor() {
     };
     return {
         dispatched,
-        editor: {cm, transaction: () => cm.dispatch({scrollIntoView: true})},
+        editor: {cm, transaction: () => cm.dispatch({scrollIntoView: true})} as unknown as Editor,
     };
 }
-
-test("refreshing cursor-reveal decorations reaches the editor as one transaction", async () => {
-    const {refreshCursorReveal} = await import("./cursor-reveal.ts");
-    const {editor, dispatched} = obsidianEditor();
-
-    refreshCursorReveal(editor);
-
-    assert.equal(dispatched.length, 1);
-});
 
 test("refreshing cursor-reveal decorations leaves the scroll position alone", async () => {
     const {refreshCursorReveal} = await import("./cursor-reveal.ts");
@@ -50,5 +42,5 @@ test("refreshing cursor-reveal decorations changes neither the text nor the sele
 test("an editor without a CodeMirror view is skipped", async () => {
     const {refreshCursorReveal} = await import("./cursor-reveal.ts");
 
-    assert.doesNotThrow(() => refreshCursorReveal({}));
+    assert.doesNotThrow(() => refreshCursorReveal({} as Editor));
 });

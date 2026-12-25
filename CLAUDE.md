@@ -147,6 +147,25 @@ obsidian plugin:enable  id=private-mode-enhanced   # перечитать пла
 obsidian dev:errors                                # проверить консоль
 ```
 
+### Сквозная проверка в живом Obsidian
+
+`e2e/refresh-keeps-scroll.js` проверяет то, что юнит-тесты не видят: `main.ts` и настоящий
+редактор. Он сам создаёт заметки `pm-e2e-*.md`, смотрит, что пересбор декораций не двигает
+прокрутку (изменение другой заметки, `layout-change`, смена уровня) и что декорации
+появляются и исчезают при смене уровня и тега `#private-always`, затем убирает заметки в корзину.
+
+Запускать только в маленьком тестовом vault с включённым плагином (в vault больше 50 заметок
+сценарий откажется работать), окно этого vault должно быть видно на экране:
+
+```bash
+obsidian vault=<тестовый> eval code="$(cat e2e/refresh-keeps-scroll.js)"
+sleep 35
+obsidian vault=<тестовый> eval code="JSON.stringify(window.__pmE2E, null, 1)"   # failed должно быть 0
+```
+
+Гонять после любой правки `refreshCursorRevealDecorations`, `cursor-reveal.ts` и подписок на
+события в `main.ts`.
+
 ## Релиз (воспроизводимый, через GitHub Actions)
 
 Релиз собирает CI (`.github/workflows/release.yml`) при **push тега**. Руками zip не собирать.
