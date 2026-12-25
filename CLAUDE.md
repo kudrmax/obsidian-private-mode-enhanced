@@ -106,8 +106,12 @@ Links — это другой механизм (`.private-mode-blur-links-too �
    обновляется по событиям `active-leaf-change` / `file-open` / `layout-change` /
    `metadataCache.changed|resolved`.
 3. **`ViewPlugin` не видит смену body-класса** (реагирует только на CM-транзакции). После смены
-   уровня `updateGlobalRevealStyle()` вызывает `refreshCursorRevealDecorations()` — публичный
-   `editor.transaction({})` во всех markdown-редакторах форсит пересбор декораций.
+   уровня `updateGlobalRevealStyle()` вызывает `refreshCursorRevealDecorations()` — она через
+   `refreshCursorReveal()` из `cursor-reveal.ts` шлёт пустую транзакцию прямо в CodeMirror
+   (`editor.cm.dispatch({})`) во все markdown-редакторы и этим форсит пересбор декораций.
+   **Не заменять на `editor.transaction({})`:** этот метод Obsidian всегда ставит
+   `scrollIntoView` и прокручивает редактор к каретке. Пересбор идёт на каждое изменение любой
+   заметки, поэтому с ним все открытые заметки прыгали к каретке (баг до 1.8.1).
 
 ### Подводные грабли
 
