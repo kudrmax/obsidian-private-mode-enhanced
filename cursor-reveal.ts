@@ -14,8 +14,9 @@
  * который `main.ts` вешает на приватные листья. Так сохраняется полная консистентность.
  */
 
-import {RangeSetBuilder} from "@codemirror/state";
+import {RangeSetBuilder, TransactionSpec} from "@codemirror/state";
 import {Decoration, DecorationSet, EditorView, ViewPlugin, ViewUpdate,} from "@codemirror/view";
+import type {Editor} from "obsidian";
 import {resolveHardMode} from "./cursor-mode";
 
 export const CURSOR_BLUR_CLASS = "private-mode-cursor-blur";
@@ -102,3 +103,16 @@ export const cursorRevealExtension = ViewPlugin.fromClass(
         decorations: (v) => v.deco,
     }
 );
+
+// Поле `cm` с CodeMirror-вью в публичных типах Obsidian не описано,
+// документация Obsidian предлагает брать его именно так.
+interface CodeMirrorHolder {
+    cm?: { dispatch(...specs: TransactionSpec[]): void };
+}
+
+// ViewPlugin пересобирает декорации только на транзакцию, а смену режима через CSS-класс
+// не видит. Транзакция пустая и идёт напрямую в CodeMirror: `editor.transaction()` из
+// Obsidian всегда прокручивает редактор к каретке.
+export function refreshCursorReveal(editor: Editor): void {
+    (editor as Editor & CodeMirrorHolder).cm?.dispatch({});
+}

@@ -106,8 +106,12 @@ Links — это другой механизм (`.private-mode-blur-links-too �
    обновляется по событиям `active-leaf-change` / `file-open` / `layout-change` /
    `metadataCache.changed|resolved`.
 3. **`ViewPlugin` не видит смену body-класса** (реагирует только на CM-транзакции). После смены
-   уровня `updateGlobalRevealStyle()` вызывает `refreshCursorRevealDecorations()` — публичный
-   `editor.transaction({})` во всех markdown-редакторах форсит пересбор декораций.
+   уровня `updateGlobalRevealStyle()` вызывает `refreshCursorRevealDecorations()` — она через
+   `refreshCursorReveal()` из `cursor-reveal.ts` шлёт пустую транзакцию прямо в CodeMirror
+   (`editor.cm.dispatch({})`) во все markdown-редакторы и этим форсит пересбор декораций.
+   **Не заменять на `editor.transaction({})`:** этот метод Obsidian всегда ставит
+   `scrollIntoView` и прокручивает редактор к каретке. Пересбор идёт на каждое изменение любой
+   заметки, поэтому с ним все открытые заметки прыгали к каретке (баг до 1.8.1).
 
 ### Подводные грабли
 
@@ -142,6 +146,25 @@ obsidian plugin:disable id=private-mode-enhanced
 obsidian plugin:enable  id=private-mode-enhanced   # перечитать плагин
 obsidian dev:errors                                # проверить консоль
 ```
+
+### Сквозная проверка в живом Obsidian
+
+`e2e/refresh-keeps-scroll.js` проверяет то, что юнит-тесты не видят: `main.ts` и настоящий
+редактор. Он сам создаёт заметки `pm-e2e-*.md`, смотрит, что пересбор декораций не двигает
+прокрутку (изменение другой заметки, `layout-change`, смена уровня) и что декорации
+появляются и исчезают при смене уровня и тега `#private-always`, затем убирает заметки в корзину.
+
+Запускать только в маленьком тестовом vault с включённым плагином (в vault больше 50 заметок
+сценарий откажется работать), окно этого vault должно быть видно на экране:
+
+```bash
+obsidian vault=<тестовый> eval code="$(cat e2e/refresh-keeps-scroll.js)"
+sleep 35
+obsidian vault=<тестовый> eval code="JSON.stringify(window.__pmE2E, null, 1)"   # failed должно быть 0
+```
+
+Гонять после любой правки `refreshCursorRevealDecorations`, `cursor-reveal.ts` и подписок на
+события в `main.ts`.
 
 ## Релиз (воспроизводимый, через GitHub Actions)
 

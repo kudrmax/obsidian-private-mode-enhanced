@@ -19,7 +19,7 @@ import {
     TFile,
     WorkspaceLeaf,
 } from "obsidian";
-import {cursorRevealExtension, WORDS_COUNT_ATTR} from "./cursor-reveal";
+import {cursorRevealExtension, refreshCursorReveal, WORDS_COUNT_ATTR} from "./cursor-reveal";
 import {
     PRIVATE_ALWAYS_HARD_CHAR_CLASS,
     PRIVATE_ALWAYS_HARD_WORDS_CLASS,
@@ -425,12 +425,10 @@ export default class PrivateModePlugin extends Plugin {
         this.refreshCursorRevealDecorations();
     }
 
-    // ViewPlugin реагирует на CM-транзакции, а не на смену body-класса.
-    // Форсим пересбор декораций пустым dispatch во все markdown-редакторы.
     refreshCursorRevealDecorations(): void {
         this.app.workspace.getLeavesOfType("markdown").forEach((leaf) => {
             if (leaf.view instanceof MarkdownView) {
-                leaf.view.editor.transaction({});
+                refreshCursorReveal(leaf.view.editor);
             }
         });
     }
